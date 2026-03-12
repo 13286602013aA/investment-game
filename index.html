@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎮 投資遊戲 AI 助手</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: "PingFang SC", "Microsoft YaHei", sans-serif; 
+            background: linear-gradient(135deg, #1a1a2e 0%, #0f0f23 100%);
+            min-height: 100vh;
+            color: #fff;
+        }
+        
+        .container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+        
+        header {
+            text-align: center;
+            padding: 30px 0;
+            background: linear-gradient(90deg, #e94560, #0f3460, #533483);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        h1 { font-size: 36px; margin-bottom: 10px; }
+        .subtitle { color: #888; font-size: 14px; }
+        
+        .tabs { display: flex; gap: 10px; margin: 20px 0; flex-wrap: wrap; }
+        .tab {
+            padding: 12px 24px;
+            background: #16213e;
+            border: none;
+            color: #fff;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: all 0.3s;
+        }
+        .tab.active { background: #e94560; }
+        .tab:hover { transform: translateY(-2px); }
+        
+        .panel { display: none; background: #16213e; padding: 25px; border-radius: 15px; margin-bottom: 20px; }
+        .panel.active { display: block; }
+        
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+        
+        .card { background: #1a1a2e; padding: 20px; border-radius: 10px; border-left: 4px solid #e94560; }
+        .card h3 { color: #e94560; margin-bottom: 15px; }
+        
+        label { display: block; margin: 10px 0 5px; color: #aaa; font-size: 14px; }
+        input, select {
+            width: 100%;
+            padding: 10px;
+            background: #0f0f23;
+            border: 1px solid #333;
+            color: #fff;
+            border-radius: 5px;
+            margin-bottom: 10px;
+        }
+        input:focus { outline: none; border-color: #e94560; }
+        
+        .btn {
+            background: linear-gradient(90deg, #e94560, #0f3460);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+            transition: transform 0.2s;
+        }
+        .btn:hover { transform: scale(1.05); }
+        .btn-secondary { background: #333; }
+        
+        .result { 
+            background: #0f0f23; 
+            padding: 15px; 
+            border-radius: 8px; 
+            margin: 10px 0;
+            border-left: 3px solid #4CAF50;
+        }
+        
+        .stat { 
+            display: inline-block; 
+            background: #533483; 
+            padding: 5px 15px; 
+            border-radius: 15px; 
+            margin: 5px;
+            font-size: 14px;
+        }
+        
+        .chart-container { height: 300px; background: #0f0f23; border-radius: 10px; padding: 20px; margin: 15px 0; }
+        
+        .advice-box {
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            border: 2px solid #e94560;
+            border-radius: 15px;
+            padding: 20px;
+            margin: 15px 0;
+        }
+        
+        .advice-box h3 { color: #e94560; margin-bottom: 15px; }
+        .advice-item {
+            padding: 10px;
+            margin: 8px 0;
+            background: #0f0f23;
+            border-radius: 8px;
+            border-left: 3px solid #4CAF50;
+        }
+        
+        .prediction {
+            background: linear-gradient(90deg, rgba(233,69,96,0.1), rgba(15,52,96,0.1));
+            padding: 15px;
+            border-radius: 10px;
+            margin: 10px 0;
+        }
+        
+        .prediction h4 { color: #e94560; margin-bottom: 10px; }
+        
+        table { width: 100%; border-collapse: collapse; margin: 15px 0; }
+        th, td { padding: 10px; text-align: left; border-bottom: 1px solid #333; }
+        th { color: #e94560; }
+        
+        .highlight { color: #4CAF50; font-weight: bold; }
+        .danger { color: #e94560; font-weight: bold; }
+        
+        .chat-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 400px;
+            background: #16213e;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            z-index: 1000;
+        }
+        
+        .chat-header {
+            background: linear-gradient(90deg, #e94560, #0f3460);
+            padding: 15px;
+            border-radius: 15px 15px 0 0;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .chat-messages {
+            height: 400px;
+            overflow-y: auto;
+            padding: 15px;
+            display: none;
+        }
+        
+        .chat-messages.show { display: block; }
+        
+        .message { margin: 10px 0; padding: 10px; border-radius: 8px; max-width: 85%; }
+        .message.user { background: #0f3460; margin-left: auto; }
+        .message.ai { background: #1a1a2e; }
+        
+        .chat-input {
+            padding: 15px;
+            display: none;
+            border-top: 1px solid #333;
+        }
+        
+        .chat-input.show { display: flex; }
+        
+        .chat-input input {
+            flex: 1;
+            margin: 0;
+        }
+        
+        .chat-input button {
+            margin-left: 10px;
+        }
+        
+        .toggle-chat {
+            background: #e94560;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎮 投資遊戲 AI 助手</h1>
+            <p class="subtitle">CDT517 商業模擬決策系統 | 2026 Q1 開始</p>
+        </header>
+        
+        <div class="tabs">
+            <button class="tab active" onclick="showPanel('status')">📊 當前狀態</button>
+            <button class="tab" onclick="showPanel('input')">✏️ 數據輸入</button>
+            <button class="tab" onclick="showPanel('analysis')">🔍 策略分析</button>
+            <button class="tab" onclick="showPanel('prediction')">📈 預測模型</button>
+            <button class="tab" onclick="showPanel('competitor')">👥 競爭對手</button>
+            <button class="tab" onclick="showPanel('advice')">💡 決策建議</button>
+        </div>
+        
+        <!-- 當前狀態 -->
+        <div class="panel active" id="panel-status">
+            <div class="grid">
+                <div class="card">
+                    <h3>💰 財務狀況</h3>
+                    <div id="finance-status">
+                        <p>現金: <span class="highlight">100 M$</span></p>
+                        <p>權益: <span class="highlight">100 M$</span></p>
+                        <p>貸款: <span class="danger">0 M$</span></p>
+                        <p>收入: <span>0 M$</span></p>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3>🏭 資產狀況</h3>
+                    <div id="asset-status">
+                        <p>生產線: <span>0 條</span></p>
+                        <p>工廠: <span>無</span></p>
+                        <p>庫存: <span>0 M$</span></p>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3>🌏 市場準入</h3>
+                    <div id="market-status">
+                        <p class="highlight">✓ 香港</p>
+                        <p>✗ 大灣區</p>
+                        <p>✗ 中國</p>
+                        <p>✗ 亞太</p>
+                        <p>✗ 國際</p>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3>🔧 產品研發</h3>
+                    <div id="product-status">
+                        <p>燃油車: <span class="highlight">✓ 可生產</span></p>
+                        <p>混合動力: <span>研發中 (0/6)</span></p>
+                        <p>電動車: <span>研發中 (0/6)</span></p>
+                        <p>氫燃料: <span>研發中 (0/6)</span></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 數據輸入 -->
+        <div class="panel" id="panel-input">
+            <h2>✏️ 輸入當前季度數據</h2>
+            <div class="grid">
+                <div>
+                    <h3>財務數據</h3>
+                    <label>現金 (M$)</label>
+                    <input type="number" id="input-cash" value="100">
+                    <label>短期貸款 (M$)</label>
+                    <input type="number" id="input-st-loan" value="0">
+                    <label>長期貸款 (M$)</label>
+                    <input type="number" id="input-lt-loan" value="0">
+                    <label>當季收入 (M$)</label>
+                    <input type="number" id="input-revenue" value="0">
+                    <label>當季成本 (M$)</label>
+                    <input type="number" id="input-cost" value="0">
+                </div>
+                <div>
+                    <h3>生產數據</h3>
+                    <label>生產線數量</label>
+                    <input type="number" id="input-lines" value="0">
+                    <label>工廠類型</label>
+                    <select id="input-factory">
+                        <option value="none">無</option>
+                        <option value="china">中國工廠</option>
+                        <option value="europe">歐洲工廠</option>
+                        <option value="japan">日本工廠</option>
+                    </select>
+                    <label>庫存價值 (M$)</label>
+                    <input type="number" id="input-inventory" value="0">
+                    <label>原材料數量</label>
+                    <input type="number" id="input-raw" value="0">
+                </div>
+                <div>
+                    <h3>市場與研發</h3>
+                    <label>已開發市場</label>
+                    <select id="input-markets" multiple style="height: 100px;">
+                        <option value="hk" selected>香港</option>
+                        <option value="bay">大灣區</option>
+                        <option value="china">中國</option>
+                        <option value="apac">亞太</option>
+                        <option value="intl">國際</option>
+                    </select>
+                    <label>研發中的產品</label>
+                    <select id="input-rd" multiple style="height: 80px;">
+                        <option value="none">無</option>
+                        <option value="hybrid">混合動力</option>
+                        <option value="ev">電動車</option>
+                        <option value="h2">氫燃料</option>
+                    </select>
+                </div>
+            </div>
+            <button class="btn" onclick="saveData()">💾 保存數據</button>
+            <button class="btn btn-secondary" onclick="loadData()">📂 加載數據</button>
+        </div>
+        
+        <!-- 策略分析 -->
+        <div class="panel" id="panel-analysis">
+            <h2>🔍 策略分析</h2>
+            <div class="grid">
+                <div class="card">
+                    <h3>🎯 建議策略</h3>
+                    <div id="strategy-recommendation">
+                        <div class="advice-item">
+                            <strong>短期策略 (Q1-Q4)</strong><br>
+                            專注香港市場，建立基礎生產線，追求現金流穩定
+                        </div>
+                        <div class="advice-item">
+                            <strong>中期策略 (Q5-Q12)</strong><br>
+                            開發大灣區和中國市場，研發新能源產品
+                        </div>
+                        <div class="advice-item">
+                            <strong>長期策略 (Q13-Q20)</strong><br>
+                            擴展至國際市場，成為行業領導者
+                        </div>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3>⚠️ 風險評估</h3>
+                    <div id="risk-assessment">
+                        <div class="advice-item danger">
+                            <strong>高風險</strong><br>
+                            • 新能源研發周期長，資金压力大<br>
+                            • 中國市場競爭激烈<br>
+                            • 長期貸款償還壓力
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 預測模型 -->
+        <div class="panel" id="panel-prediction">
+            <h2>📈 財務預測模型</h2>
+            <div class="grid">
+                <div class="card">
+                    <h3>🎯 模擬結果</h3>
+                    <div id="simulation-result">
+                        <p>請先輸入數據進行模擬...</p>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3>📊 季度預測</h3>
+                    <table id="quarterly-forecast">
+                        <tr><th>季度</th><th>收入</th><th>利潤</th><th>現金</th></tr>
+                        <tr><td>Q1</td><td>--</td><td>--</td><td>--</td></tr>
+                        <tr><td>Q2</td><td>--</td><td>--</td><td>--</td></tr>
+                        <tr><td>Q3</td><td>--</td><td>--</td><td>--</td></tr>
+                        <tr><td>Q4</td><td>--</td><td>--</td><td>--</td></tr>
+                    </table>
+                </div>
+            </div>
+            <button class="btn" onclick="runSimulation()">▶️ 運行模擬</button>
+            <button class="btn btn-secondary" onclick="optimizeStrategy()">🎯 優化策略</button>
+        </div>
+        
+        <!-- 競爭對手 -->
+        <div class="panel" id="panel-competitor">
+            <h2>👥 競爭對手分析</h2>
+            <p>請輸入其他組的情報，我會進行環境分析</p>
+            <textarea id="competitor-info" style="width:100%;height:150px;background:#0f0f23;color:#fff;border:1px solid #333;padding:10px;border-radius:8px;margin:10px 0;" placeholder="輸入其他組的大概信息，例如：某組投資了工廠、某組在開發新能源..."></textarea>
+            <button class="btn" onclick="analyzeCompetitors()">🔍 分析競爭對手</button>
+            <div id="competitor-analysis" style="margin-top:20px;"></div>
+        </div>
+        
+        <!-- 決策建議 -->
+        <div class="panel" id="panel-advice">
+            <h2>💡 AI 決策建議</h2>
+            <div class="advice-box">
+                <h3>🚀 核心建議</h3>
+                <div class="advice-item">
+                    <strong>1. 生產線策略</strong><br>
+                    建議購買 2-3 條半自動生產線，平衡成本與效率
+                </div>
+                <div class="advice-item">
+                    <strong>2. 市場策略</strong><br>
+                    Q1-Q4 專注香港市場，積累資金後 Q5 進軍大灣區
+                </div>
+                <div class="advice-item">
+                    <strong>3. 產品策略</strong><br>
+                    同時研發混合動力（成本較低）和電動車（市場潛力大）
+                </div>
+                <div class="advice-item">
+                    <strong>4. 財務策略</strong><br>
+                    保持低負債率，謹慎使用短期貸款維持運營
+                </div>
+                <div class="advice-item">
+                    <strong>5. 廣告策略</strong><br>
+                    每季度投入 1-2 M$ 廣告，確保訂單優先權
+                </div>
+            </div>
+            <button class="btn" onclick="getAIDecision()">🤖 獲取 AI 決策建議</button>
+        </div>
+    </div>
+    
+    <!-- Chat Widget -->
+    <div class="chat-container">
+        <div class="chat-header" onclick="toggleChat()">
+            <span>🤖 AI 助手</span>
+            <span id="chat-toggle-text">展開</span>
+        </div>
+        <div class="chat-messages" id="chatMessages">
+            <div class="message ai">
+                你好！我是投資遊戲 AI 助手。<br><br>
+                可以幫你：<br>
+                • 分析財務狀況<br>
+                • 制定策略建議<br>
+                • 預測未來回報<br>
+                • 回答遊戲規則問題<br><br>
+                請問有什麼可以幫你？
+            </div>
+        </div>
+        <div class="chat-input" id="chatInput">
+            <input type="text" id="userMsg" placeholder="輸入你的問題..." onkeypress="handleChat(event)">
+            <button class="btn" onclick="sendChat()" style="margin:0;padding:10px 20px;">發送</button>
+        </div>
+    </div>
+    
+    <script>
+        // Game State
+        let gameState = {
+            quarter: 1,
+            year: 2026,
+            cash: 100,
+            equity: 100,
+            shortLoan: 0,
+            longLoan: 0,
+            revenue: 0,
+            cost: 0,
+            productionLines: 0,
+            factory: 'none',
+            inventory: 0,
+            rawMaterials: 0,
+            markets: ['hk'],
+            rdProgress: { hybrid: 0, ev: 0, h2: 0 }
+        };
+        
+        // Constants
+        const PRODUCTS = {
+            fuel: { name: '燃油車', cost: 2, price: 14 },
+            hybrid: { name: '混合動力', cost: 3, rdCost: 6, price: 16 },
+            ev: { name: '電動車', cost: 4, rdCost: 12, price: 18 },
+            h2: { name: '氫燃料', cost: 5, rdCost: 18, price: 20 }
+        };
+        
+        const LINES = {
+            manual: { name: '手動線', price: 5, period: 3 },
+            semi: { name: '半自動', price: 8, period: 2 },
+            auto: { name: '自動線', price: 15, period: 1 },
+            smart: { name: '智能線', price: 24, period: 1 }
+        };
+        
+        function showPanel(id) {
+            document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.getElementById('panel-' + id).classList.add('active');
+            event.target.classList.add('active');
+        }
+        
+        function saveData() {
+            gameState.cash = parseFloat(document.getElementById('input-cash').value);
+            gameState.shortLoan = parseFloat(document.getElementById('input-st-loan').value);
+            gameState.longLoan = parseFloat(document.getElementById('input-lt-loan').value);
+            gameState.revenue = parseFloat(document.getElementById('input-revenue').value);
+            gameState.cost = parseFloat(document.getElementById('input-cost').value);
+            gameState.productionLines = parseInt(document.getElementById('input-lines').value);
+            gameState.factory = document.getElementById('input-factory').value;
+            gameState.inventory = parseFloat(document.getElementById('input-inventory').value);
+            gameState.rawMaterials = parseFloat(document.getElementById('input-raw').value);
+            
+            localStorage.setItem('investmentGameState', JSON.stringify(gameState));
+            updateDisplay();
+            alert('✅ 數據已保存！');
+        }
+        
+        function loadData() {
+            const saved = localStorage.getItem('investmentGameState');
+            if (saved) {
+                gameState = JSON.parse(saved);
+                document.getElementById('input-cash').value = gameState.cash;
+                document.getElementById('input-st-loan').value = gameState.shortLoan;
+                document.getElementById('input-lt-loan').value = gameState.longLoan;
+                document.getElementById('input-revenue').value = gameState.revenue;
+                document.getElementById('input-cost').value = gameState.cost;
+                document.getElementById('input-lines').value = gameState.productionLines;
+                document.getElementById('input-factory').value = gameState.factory;
+                document.getElementById('input-inventory').value = gameState.inventory;
+                document.getElementById('input-raw').value = gameState.rawMaterials;
+                updateDisplay();
+                alert('✅ 數據已加載！');
+            } else {
+                alert('沒有找到保存的數據');
+            }
+        }
+        
+        function updateDisplay() {
+            document.getElementById('finance-status').innerHTML = `
+                <p>現金: <span class="highlight">${gameState.cash} M$</span></p>
+                <p>權益: <span class="highlight">${gameState.equity} M$</span></p>
+                <p>短期貸款: <span class="danger">${gameState.shortLoan} M$</span></p>
+                <p>長期貸款: <span class="danger">${gameState.longLoan} M$</span></p>
+                <p>當季收入: <span>${gameState.revenue} M$</span></p>
+            `;
+            
+            document.getElementById('asset-status').innerHTML = `
+                <p>生產線: <span>${gameState.productionLines} 條</span></p>
+                <p>工廠: <span>${gameState.factory === 'none' ? '無' : gameState.factory.toUpperCase()}</span></p>
+                <p>庫存: <span>${gameState.inventory} M$</span></p>
+                <p>原材料: <span>${gameState.rawMaterials}</span></p>
+            `;
+        }
+        
+        function runSimulation() {
+            // Simple Monte Carlo simulation
+            const iterations = 1000;
+            const results = [];
+            
+            for (let i = 0; i < iterations; i++) {
+                let cash = gameState.cash || 100;
+                let revenue = 0;
+                
+                // Simulate 4 quarters
+                for (let q = 0; q < 4; q++) {
+                    // Random demand factor (0.8 - 1.2)
+                    const demandFactor = 0.8 + Math.random() * 0.4;
+                    const priceFactor = 0.9 + Math.random() * 0.2;
+                    
+                    // Calculate revenue based on production capacity
+                    const baseRevenue = gameState.productionLines * 10 * demandFactor;
+                    revenue += baseRevenue * priceFactor;
+                    
+                    // Costs
+                    const cost = gameState.productionLines * 5;
+                    cash = cash + baseRevenue * priceFactor - cost;
+                }
+                results.push(cash);
+            }
+            
+            // Calculate statistics
+            results.sort((a, b) => a - b);
+            const p10 = results[Math.floor(iterations * 0.1)];
+            const p50 = results[Math.floor(iterations * 0.5)];
+            const p90 = results[Math.floor(iterations * 0.9)];
+            const avg = results.reduce((a, b) => a + b, 0) / iterations;
+            
+            document.getElementById('simulation-result').innerHTML = `
+                <div class="prediction">
+                    <h4>📊 模擬結果 (${iterations} 次)</h4>
+                    <p>樂觀情況 (P90): <span class="highlight">${p90.toFixed(1)} M$</span></p>
+                    <p>基準情況 (P50): <span class="highlight">${p50.toFixed(1)} M$</span></p>
+                    <p>保守情況 (P10): <span class="highlight">${p10.toFixed(1)} M$</span></p>
+                    <p>平均期望: <span>${avg.toFixed(1)} M$</span></p>
+                </div>
+            `;
+            
+            // Update quarterly forecast
+            const forecast = document.getElementById('quarterly-forecast');
+            let forecastHTML = '<tr><th>季度</th><th>收入</th><th>利潤</th><th>現金</th></tr>';
+            let runningCash = gameState.cash || 100;
+            
+            for (let q = 1; q <= 4; q++) {
+                const qRevenue = avg / 4 * (0.9 + Math.random() * 0.2);
+                const qProfit = qRevenue * 0.15; // 15% margin
+                runningCash += qProfit;
+                forecastHTML += `<tr><td>2026 Q${q}</td><td>${qRevenue.toFixed(1)}</td><td>${qProfit.toFixed(1)}</td><td>${runningCash.toFixed(1)}</td></tr>`;
+            }
+            forecast.innerHTML = forecastHTML;
+        }
+        
+        function optimizeStrategy() {
+            const recommendations = [];
+            
+            // Production line optimization
+            if (gameState.productionLines < 2) {
+                recommendations.push('建議購買 2 條半自動生產線，提升產能');
+            }
+            
+            // Factory optimization
+            if (gameState.factory === 'none') {
+                recommendations.push('建議租賃中國工廠，降低生產成本');
+            }
+            
+            // Market expansion
+            if (!gameState.markets.includes('bay')) {
+                recommendations.push('建議 Q5 開發大灣區市場');
+            }
+            
+            // R&D
+            if (gameState.rdProgress.hybrid < 3) {
+                recommendations.push('建議加速混合動力研發，搶佔市場先機');
+            }
+            
+            // Financial
+            if (gameState.shortLoan > gameState.equity * 0.5) {
+                recommendations.push('⚠️ 負債過高，建議減少短期貸款');
+            }
+            
+            let html = '<div class="prediction"><h4>🎯 優化建議</h4>';
+            recommendations.forEach(r => {
+                html += `<p>• ${r}</p>`;
+            });
+            html += '</div>';
+            
+            document.getElementById('simulation-result').innerHTML = html;
+        }
+        
+        function analyzeCompetitors() {
+            const info = document.getElementById('competitor-info').value;
+            
+            // Simple keyword-based analysis
+            const analysis = [];
+            
+            if (info.includes('工廠') || info.includes('factory')) {
+                analysis.push('⚠️ 有競爭對手已購買工廠，可能降低成本');
+            }
+            if (info.includes('中國') || info.includes('china')) {
+                analysis.push('🌏 中國市場競爭加劇');
+            }
+            if (info.includes('新能源') || info.includes('ev') || info.includes('電動')) {
+                analysis.push('🔋 新能源賽道擁擠，建議差異化');
+            }
+            if (info.includes('廣告') || info.includes('advertising')) {
+                analysis.push('📺 廣告投入增加，競爭激烈');
+            }
+            
+            let html = '<div class="prediction"><h4>🔍 競爭分析</h4>';
+            if (analysis.length === 0) {
+                html += '<p>信息不足，無法分析。請提供更多競爭對手信息。</p>';
+            } else {
+                analysis.forEach(a => html += `<p>${a}</p>`);
+            }
+            html += '</div>';
+            
+            document.getElementById('competitor-analysis').innerHTML = html;
+        }
+        
+        function getAIDecision() {
+            const advice = `
+                <div class="advice-item">
+                    <strong>📊 數據分析</strong><br>
+                    當前現金: ${gameState.cash} M$，產能: ${gameState.productionLines} 條
+                </div>
+                <div class="advice-item">
+                    <strong>🎯 Q${gameState.quarter} 決策建議</strong><br>
+                    1. 購買 2 條半自動生產線 (16 M$)<br>
+                    2. 投入 1.5 M$ 廣告費<br>
+                    3. 採購 10 單位原材料<br>
+                    4. 申請 10 M$ 短期貸款（可選）
+                </div>
+                <div class="advice-item">
+                    <strong>📈 預期效果</strong><br>
+                    • 產能提升至 4 單位/季度<br>
+                    • 預計收入: 8-12 M$/季度<br>
+                    • 預計利潤: 2-4 M$/季度
+                </div>
+            `;
+            
+            document.getElementById('strategy-recommendation').innerHTML = advice;
+        }
+        
+        // Chat functions
+        function toggleChat() {
+            const messages = document.getElementById('chatMessages');
+            const input = document.getElementById('chatInput');
+            const toggleText = document.getElementById('chat-toggle-text');
+            
+            if (messages.classList.contains('show')) {
+                messages.classList.remove('show');
+                input.classList.remove('show');
+                toggleText.textContent = '展開';
+            } else {
+                messages.classList.add('show');
+                input.classList.add('show');
+                toggleText.textContent = '收起';
+            }
+        }
+        
+        function handleChat(e) {
+            if (e.key === 'Enter') sendChat();
+        }
+        
+        function sendChat() {
+            const input = document.getElementById('userMsg');
+            const message = input.value.trim();
+            if (!message) return;
+            
+            // Add user message
+            const messages = document.getElementById('chatMessages');
+            messages.innerHTML += `<div class="message user">${message}</div>`;
+            messages.scrollTop = messages.scrollHeight;
+            input.value = '';
+            
+            // Simple AI response
+            setTimeout(() => {
+                let response = getAIResponse(message);
+                messages.innerHTML += `<div class="message ai">${response}</div>`;
+                messages.scrollTop = messages.scrollHeight;
+            }, 500);
+        }
+        
+        function getAIResponse(msg) {
+            msg = msg.toLowerCase();
+            
+            if (msg.includes('策略') || msg.includes('strategy')) {
+                return '根據當前狀況，建議採納以下策略：<br>1. 短期專注香港市場<br>2. 盡快建立生產線<br>3. 謹慎負債';
+            }
+            if (msg.includes('預測') || msg.includes('預測') || msg.includes('forecast')) {
+                return '點擊「運行模擬」按鈕，我可以進行蒙特卡羅模擬，給出財務預測';
+            }
+            if (msg.includes('競爭') || msg.includes('對手')) {
+                return '請在「競爭對手」面板輸入其他組的信息，我可以進行競爭分析';
+            }
+            if (msg.includes('生產') || msg.includes('工廠')) {
+                return '建議：Q1 購買 2 條半自動線（16 M$），Q3 後考慮租賃工廠';
+            }
+            if (msg.includes('市場') || msg.includes('market')) {
+                return '市場優先級：香港 → 大灣區 → 中國 → 亞太 → 國際';
+            }
+            if (msg.includes('貸款') || msg.includes('loan')) {
+                return '建議保持負債率 < 50%，短期貸款用於周轉，長期貸款用於擴張';
+            }
+            
+            return '我理解了！請更具體描述你的問題，我會根據遊戲規則給出建議。或者你可以點擊「決策建議」獲取 AI 分析。';
+        }
+        
+        // Initialize
+        updateDisplay();
+    </script>
+</body>
+</html>
